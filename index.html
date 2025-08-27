@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html>
+<head>
+   <title>Visualização Interativa de Árvore Binária</title>
+   <!-- Importar a biblioteca Vis.js -->
+   <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+   <style type="text/css">
+       body {
+           font-family: sans-serif;
+           display: flex;
+           align-items: center;
+           flex-direction: column;
+           margin: 0;
+           width: 100%;
+       }
+       h1, h2 {
+           color: #333;
+       }
+       #mynetwork {
+           width: 90%;
+           max-width: 900px;
+           height: 500px;
+           border: 1px solid lightgray;
+           background-color: #f9f9f9;
+       }
+       .controls {
+           display: flex;
+           gap: 15px;
+           margin: 20px 0;
+           flex-wrap: wrap;
+           justify-content: center;
+       }
+       .controls div {
+           display: flex;
+           flex-direction: column;
+       }
+       .controls label {
+           margin-bottom: 5px;
+           font-size: 0.9em;
+           color: #555;
+       }
+       .controls input {
+           padding: 8px;
+           border-radius: 4px;
+           border: 1px solid #ccc;
+       }
+       .controls button {
+           padding: 10px 15px;
+           border: none;
+           border-radius: 4px;
+           color: white;
+           cursor: pointer;
+           align-self: flex-end;
+       }
+       #insert-btn { background-color: #28a745; }
+       #remove-btn { background-color: #dc3545; }
+      
+       #outputs {
+           width: 90%;
+           max-width: 900px;
+           margin-top: 20px;
+       }
+       /* Usamos <pre> para manter a formatação do texto */
+       #info-log {
+           background-color: #e9ecef;
+           border: 1px solid #ced4da;
+           padding: 15px;
+           border-radius: 5px;
+           white-space: pre-wrap; /* Garante que o texto quebre a linha */
+           font-family: 'Courier New', Courier, monospace;
+           min-height: 150px;
+       }
+   </style>
+</head>
+<body>
+   <h1>Visualização Interativa de Árvore Binária</h1>
+
+
+   <div id="mynetwork"></div>
+
+
+   <div class="controls">
+       <div>
+           <label for="node-value-insert">Valor para Inserir</label>
+           <input type="number" id="node-value-insert" placeholder="Ex: 50">
+       </div>
+       <button id="insert-btn">Inserir Nó</button>
+      
+       <div>
+           <label for="node-value-remove">Valor para Remover</label>
+           <input type="number" id="node-value-remove" placeholder="Ex: 75">
+       </div>
+       <button id="remove-btn">Remover Nó</button>
+   </div>
+
+
+   <div id="outputs">
+       <h2>Informações da Árvore</h2>
+       <pre id="info-log"></pre>
+   </div>
+
+
+   <!-- Importa a nossa classe Tree -->
+   <script src="arvore.js"></script>
+   <script type="text/javascript">
+       // --- INICIALIZAÇÃO ---
+       const tree = new Tree();
+       const container = document.getElementById("mynetwork");
+       const infoLog = document.getElementById("info-log");
+       const insertInput = document.getElementById("node-value-insert");
+       const removeInput = document.getElementById("node-value-remove");
+       const insertBtn = document.getElementById("insert-btn");
+       const removeBtn = document.getElementById("remove-btn");
+       let network = null;
+
+
+       // --- FUNÇÃO PRINCIPAL PARA ATUALIZAR A TELA ---
+       function draw() {
+           // 1. Obter os dados da árvore no formato da Vis.js
+           const { nodes, edges } = tree.getVisData();
+
+
+           // 2. Fornecer os dados para a rede
+           const data = {
+               nodes: new vis.DataSet(nodes),
+               edges: new vis.DataSet(edges),
+           };
+
+
+           // 3. Configurar as opções de layout
+           const options = {
+               layout: {
+                   hierarchical: {
+                       direction: "UD", // Cima para baixo (Up-Down)
+                       sortMethod: "directed",
+                       levelSeparation: 80,
+                       nodeSpacing: 120,
+                   },
+               },
+               physics: false, // Desativar física para um layout estável
+               nodes: {
+                   shape: 'box',
+                   font: {
+                       size: 14,
+                       color: '#333'
+                   },
+                   color: {
+                       border: '#2B7CE9',
+                       background: '#D2E5FF',
+                       highlight: {
+                           border: '#2B7CE9',
+                           background: '#87BFFF'
+                       }
+                   },
+                   borderWidth: 2,
+                   shadow: true,
+               },
+               edges: {
+                   arrows: 'to',
+                   color: '#848484',
+                   smooth: true,
+               },
+           };
+
+
+           // 4. Inicializar ou atualizar a rede
+           if (network === null) {
+               network = new vis.Network(container, data, options);
+           } else {
+               network.setData(data);
+           }
+
+
+           // 5. Atualizar as informações de texto
+           updateInfoLog();
+       }
+      
+       function updateInfoLog() {
+           const info = `
+Travessia Em-Ordem:  [${tree.dfsInOrder().join(', ')}]
+Travessia Pré-Ordem: [${tree.dfsPreOrder().join(', ')}]
+Travessia Pós-Ordem: [${tree.dfsPostOrder().join(', ')}]
+
+
+Altura da Árvore: ${tree.height()}
+Valor Mínimo: ${tree.minValue() ?? 'N/A'}
+           `;
+           infoLog.textContent = info.trim();
+       }
+
+
+       // --- EVENT LISTENERS ---
+       insertBtn.onclick = () => {
+           const value = parseInt(insertInput.value, 10);
+           if (!isNaN(value)) {
+               tree.insert(value);
+               insertInput.value = '';
+               draw(); // Redesenha a árvore
+           } else {
+               alert("Por favor, insira um número válido.");
+           }
+       };
+
+
+       removeBtn.onclick = () => {
+           const value = parseInt(removeInput.value, 10);
+           if (!isNaN(value)) {
+               tree.remove(value);
+               removeInput.value = '';
+               draw(); // Redesenha a árvore
+           } else {
+               alert("Por favor, insira um número válido.");
+           }
+       };
+      
+       // Permite inserir/remover com a tecla Enter
+       insertInput.addEventListener('keyup', (e) => { if(e.key === 'Enter') insertBtn.click(); });
+       removeInput.addEventListener('keyup', (e) => { if(e.key === 'Enter') removeBtn.click(); });
+
+
+
+
+       // --- CARGA INICIAL ---
+       // Popula a árvore com valores iniciais e desenha pela primeira vez
+       const initialValues = [100, 50, 150, 25, 75, 125, 175, 75];
+       initialValues.forEach((value) => tree.insert(value));
+       draw();
+   </script>
+</body>
+</html>
+
+
